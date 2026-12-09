@@ -3,6 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.agents.company_matcher_agent import run_company_matcher_agent
 from app.agents.parser_agent import run_parser_agent
 from app.agents.role_matcher_agent import run_role_matcher_agent
 from app.agents.skill_agent import run_skill_agent
@@ -81,3 +82,26 @@ def recommend_roles(
         }
 
     return {"source": "catalog", "recommended_roles": JOB_ROLES_CATALOG}
+
+
+@router.get("/api/companies/recommend")
+def recommend_companies(
+    analysis_id: Optional[int] = Query(default=None),
+    skills: Optional[str] = Query(default=None, description="Comma-separated skills"),
+    db: Session = Depends(get_db),
+):
+    if analysis_id is not None:
+        analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
+        if not analysis:
+            raise HTTPException(status_code=404, detail="Analysis not found.")
+        payload = analysis.report_payload or {}
+        if payload.get("companies"):
+            return payload["companies"]
+        skills_data = analysis.skills_found or {"technical_skills": [], "soft_skills": []}
+        role_data = {"recommended_roles": analysis.recommended_roles or []}
+        return run_company_matcher_agent(skills_data, role_data, analysis.overall_score, analysis.ats_score)
+
+    parsed = run_parser_agent(f"SKILLS\n{skills or ''}")
+    extracted = run_skill_agent(parsed)
+    role_data = run_role_matcher_agent(parsed, extracted)
+    return run_company_matcher_agent(extracted, role_data, overall_score=70.0, ats_score=75.0)

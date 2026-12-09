@@ -1,5 +1,6 @@
 from typing import Any, Dict
 
+from app.agents.company_matcher_agent import run_company_matcher_agent
 from app.agents.improvement_agent import run_improvement_agent
 from app.agents.interview_agent import run_interview_agent
 from app.agents.keyword_agent import run_keyword_agent
@@ -58,6 +59,14 @@ async def run_full_analysis_pipeline(
         1,
     )
 
+    # 8. Company Match & Selection Chance Agent
+    companies = run_company_matcher_agent(
+        skills_data=skills,
+        role_data=roles,
+        overall_score=overall_score,
+        ats_score=quality["ats_score"],
+    )
+
     score_breakdown = [
         {"category": "Skills Relevance", "weight": 30, "score": skills_relevance_score, "weighted": round(skills_relevance_score * 0.30, 1)},
         {"category": "Keyword Match", "weight": 25, "score": keyword_match_score, "weighted": round(keyword_match_score * 0.25, 1)},
@@ -74,6 +83,7 @@ async def run_full_analysis_pipeline(
         {"agent": "Improvement Agent", "status": "completed", "summary": f"Generated {len(improvements['suggestions'])} tips and {len(improvements['rewritten_bullets'])} rewritten examples."},
         {"agent": "Job Role Matcher Agent", "status": "completed", "summary": f"Top match: {roles['primary_role']} ({roles['recommended_roles'][0]['match_percentage']}%)."},
         {"agent": "Interview Prep Agent", "status": "completed", "summary": f"Prepared tailored questions across top {len(interview['prep_by_role'])} roles."},
+        {"agent": "Company Match & Selection Agent", "status": "completed", "summary": f"Matched {len(companies['companies'])} companies ({companies['high_chance_count']} with 70%+ selection chance)."},
     ]
 
     return {
@@ -92,5 +102,6 @@ async def run_full_analysis_pipeline(
         "improvements": improvements,
         "roles": roles,
         "interview": interview,
+        "companies": companies,
         "agent_trace": agent_trace,
     }

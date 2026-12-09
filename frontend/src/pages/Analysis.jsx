@@ -12,6 +12,7 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react'
+import { CompanyMatchPanel } from '../components/CompanyMatchPanel'
 import { ImprovementPanel } from '../components/ImprovementPanel'
 import { JobRoleCard } from '../components/JobRoleCard'
 import { ScoreRing } from '../components/ScoreRing'
@@ -58,6 +59,7 @@ export function Analysis() {
     improvements = {},
     roles = {},
     interview = {},
+    companies = {},
     agent_trace = [],
   } = currentAnalysis
 
@@ -321,7 +323,10 @@ export function Analysis() {
         </div>
       </div>
 
-      {/* 6. Interview Prep Agent */}
+      {/* 6. Companies You Can Apply To & Selection Chance */}
+      <CompanyMatchPanel companiesData={companies} />
+
+      {/* 7. Interview Prep Agent */}
       <div className="glass-card p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
